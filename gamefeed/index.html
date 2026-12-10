@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Track limited-time PC and Nintendo Switch games you can claim and keep.">
+<title>Free to Keep — Game Giveaways</title>
+<style>
+  :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #101118; color: #f4f3fc; --muted: #b7b8cc; --accent: #d1ff77; --border: #383a4e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  main, footer { width: min(1120px, calc(100% - 40px)); margin-inline: auto; }
+  header { margin-block: 36px 30px; padding: clamp(25px, 6vw, 72px); border: 1px solid var(--border); border-radius: 22px; background: radial-gradient(ellipse at 93% 12%, #3c365e, transparent 65%), #1b1b28; }
+  h1 { margin: 0; font-size: clamp(2.8rem, 8vw, 6rem); line-height: 1; letter-spacing: -.075em; }
+  header p { margin: 18px 0 0; color: var(--muted); }
+  .toolbar, #filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .toolbar { justify-content: space-between; gap: 14px; }
+  button, .claim { font: inherit; font-weight: 650; border: 1px solid var(--border); border-radius: 9px; padding: 9px 13px; background: #202131; color: inherit; cursor: pointer; }
+  button[aria-pressed="true"], .claim { background: var(--accent); color: #161e0b; border-color: var(--accent); }
+  button:hover:not(:disabled), .claim:hover { filter: brightness(1.15); }
+  button:disabled { opacity: .6; cursor: wait; }
+  :focus-visible { outline: 2px solid white; outline-offset: 4px; }
+  #status, #empty, footer, .deadline, .store, .requirements { color: var(--muted); }
+  #status { min-height: 1.5em; font-size: .9rem; }
+  #games { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 275px), 1fr)); gap: 18px; }
+  article { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: 15px; background: #191a25; }
+  .cover { aspect-ratio: 2 / 1; background: linear-gradient(135deg, #362e52, #252d40); }
+  .cover img { width: 100%; height: 100%; display: block; object-fit: cover; }
+  .cover img.contain { object-fit: contain; }
+  .details { flex: 1; display: flex; flex-direction: column; padding: 18px; }
+  .store { margin: 0 0 7px; font-size: .88rem; }
+  h2 { font-size: 1.28rem; margin: 0; line-height: 1.2; }
+  .deadline, .requirements { font-size: .9rem; margin: 12px 0; }
+  .claim { margin-top: auto; align-self: start; text-decoration: none; }
+  #empty { border: 1px dashed var(--border); border-radius: 15px; padding: 32px 20px; text-align: center; }
+  a { color: var(--accent); }
+  footer { margin-block: 28px; font-size: .87rem; }
+</style>
+<script src="./app.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Free to Keep</h1>
+    <p>Claim limited-time PC and Nintendo Switch games and keep them in your library.</p>
+  </header>
+  <section aria-label="Game giveaways">
+    <div class="toolbar">
+      <div id="filters" role="group" aria-label="Filter giveaways"></div>
+      <button id="refresh" type="button">Refresh</button>
+    </div>
+    <p id="status" role="status">Loading giveaways…</p>
+    <p id="empty" hidden></p>
+    <div id="games"></div>
+    <noscript>Enable JavaScript to load the live giveaway feeds.</noscript>
+  </section>
+</main>
+<footer>
+  PC and Switch listings from <a href="https://www.gamerpower.com/">GamerPower</a>.
+  Claim links may redirect through GamerPower. Switch eligibility may depend on eShop region or games you already own.
+  <p>Amazon US listings from the <a href="https://luna-api.lunaplaynite.workers.dev/calendar">Luna community feed</a>. Prime is required.</p>
+</footer>
+<template id="game-card">
+  <article>
+    <div class="cover"><img alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></div>
+    <div class="details">
+      <p class="store"></p>
+      <h2></h2>
+      <p class="deadline"></p>
+      <p class="requirements" hidden></p>
+      <a class="claim" target="_blank" rel="noopener noreferrer">Claim game ↗</a>
+    </div>
+  </article>
+</template>
+</body>
+</html>
