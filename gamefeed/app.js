@@ -39,6 +39,7 @@ const easternFormat = new Intl.DateTimeFormat("en-US", {
 
 const filters = document.querySelector("#filters");
 const refreshButton = document.querySelector("#refresh");
+const sortSelect = document.querySelector("#sort");
 const status = document.querySelector("#status");
 const empty = document.querySelector("#empty");
 const grid = document.querySelector("#games");
@@ -90,6 +91,7 @@ function toGamerPowerOffer(item, now, isSwitch) {
 
   return {
     title, tags, deadline, url, image: httpsUrl(item.image) ?? httpsUrl(item.thumbnail),
+    listedAt: parseDeadline(item.published_date),
     requirements: isSwitch ? "Check the offer for eShop region and ownership requirements." : ""
   };
 }
@@ -108,9 +110,19 @@ function toAmazonOffer(item, now) {
   const landscape = httpsUrl(item.images?.landscape);
   return {
     title, deadline, url, redemption, prime: true,
+    listedAt: Number.isFinite(starts) ? starts : parseDeadline(item.added_at),
     tags: stores.has(platform) ? ["amazon", platform] : ["amazon"],
     image: landscape ?? httpsUrl(item.images?.portrait), contain: !landscape
   };
+}
+
+function compareOffers(a, b, sortOrder) {
+  if (sortOrder === "newest") {
+    const aListed = Number.isFinite(a.listedAt) ? a.listedAt : -Infinity;
+    const bListed = Number.isFinite(b.listedAt) ? b.listedAt : -Infinity;
+    if (aListed !== bListed) return bListed - aListed;
+  }
+  return (a.deadline - b.deadline) || a.title.localeCompare(b.title);
 }
 
 function render() {
@@ -118,7 +130,7 @@ function render() {
   const relevant = sources.filter((source) => !selectedStore || source.filters.includes(selectedStore));
   const visible = relevant.flatMap((source) => source.offers)
     .filter((offer) => offer.deadline > now && (!selectedStore || offer.tags.includes(selectedStore)))
-    .sort((a, b) => a.deadline - b.deadline);
+    .sort((a, b) => compareOffers(a, b, sortSelect.value));
   const summaries = relevant.map(({ name, loading, failed, checkedAt }) => {
     if (loading) return `${name} updating…`;
     if (failed) return checkedAt
@@ -217,6 +229,7 @@ for (const [key, name] of stores) {
 }
 
 refreshButton.addEventListener("click", refresh);
+sortSelect.addEventListener("change", render);
 setInterval(refresh, 10 * 60 * 1000);
 setInterval(() => {
   const now = Date.now();

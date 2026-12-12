@@ -13,7 +13,8 @@
   header { margin-block: 36px 30px; padding: clamp(25px, 6vw, 72px); border: 1px solid var(--border); border-radius: 22px; background: radial-gradient(ellipse at 93% 12%, #3c365e, transparent 65%), #1b1b28; }
   h1 { margin: 0; font-size: clamp(2.8rem, 8vw, 6rem); line-height: 1; letter-spacing: -.075em; }
   header p { margin: 18px 0 0; color: var(--muted); }
-  .toolbar, #filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .toolbar, #filters, .list-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  #sort { font: inherit; color: inherit; background: #202131; border: 1px solid var(--border); border-radius: 9px; padding: 8px; }
   .toolbar { justify-content: space-between; gap: 14px; }
   button, .claim { font: inherit; font-weight: 650; border: 1px solid var(--border); border-radius: 9px; padding: 9px 13px; background: #202131; color: inherit; cursor: pointer; }
   button[aria-pressed="true"], .claim { background: var(--accent); color: #161e0b; border-color: var(--accent); }
@@ -47,7 +48,14 @@
   <section aria-label="Game giveaways">
     <div class="toolbar">
       <div id="filters" role="group" aria-label="Filter giveaways"></div>
-      <button id="refresh" type="button">Refresh</button>
+      <div class="list-controls">
+        <label for="sort">Sort by</label>
+        <select id="sort">
+          <option value="newest" selected>Newest first</option>
+          <option value="ending">Ending soon</option>
+        </select>
+        <button id="refresh" type="button">Refresh</button>
+      </div>
     </div>
     <p id="status" role="status">Loading giveaways…</p>
     <p id="empty" hidden></p>
