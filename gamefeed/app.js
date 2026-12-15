@@ -21,14 +21,12 @@ const sources = [
     normalize: (item, now) => toGamerPowerOffer(item, now, true)
   },
   {
-    name: "Amazon US", filters: ["amazon", "epic games store", "gog", "steam"], offers: [],
-    url: "https://luna-api.lunaplaynite.workers.dev/games?region=US",
+    name: "Amazon Prime", filters: ["amazon"], offers: [],
+    url: "https://freetokeep.gg/api/v1/offers?store=prime",
+    readRows: (data) => data?.items,
     normalize: toAmazonOffer
   }
 ];
-const redemptionStores = new Map([
-  ["epic", "Epic Games Store"], ["gog", "GOG"], ["amazon", "Amazon Games app"], ["steam", "Steam"]
-]);
 const dateFormat = new Intl.DateTimeFormat(undefined, {
   month: "short", day: "numeric", year: "numeric",
   hour: "numeric", minute: "2-digit", timeZoneName: "short"
@@ -97,22 +95,19 @@ function toGamerPowerOffer(item, now, isSwitch) {
 }
 
 function toAmazonOffer(item, now) {
-  if (item?.category !== "claims" || !["active", "new"].includes(item.status)) return null;
+  if (item?.store !== "prime" || !Array.isArray(item.tags) || !item.tags.includes("Game")) return null;
   const url = httpsUrl(item.url);
-  const title = typeof item.name === "string" ? item.name.trim() : "";
-  if (!url || !/^https:\/\/luna\.amazon\.com\/claims\/[^/]+\/dp\//.test(url) || !title) return null;
-  const starts = parseDeadline(item.claim_start);
-  const deadline = item.claim_end == null ? Infinity : parseDeadline(item.claim_end);
-  if ((item.claim_start != null && !(starts <= now)) || !(deadline > now)) return null;
+  const title = typeof item.title === "string" ? item.title.trim() : "";
+  if (!url?.startsWith("https://freetokeep.gg/game/") || !title) return null;
+  const starts = parseDeadline(item.startsAt);
+  const deadline = item.endsAt == null ? Infinity : parseDeadline(item.endsAt);
+  if ((item.startsAt != null && !(starts <= now)) || !(deadline > now)) return null;
 
-  const redemption = redemptionStores.get(item.claim_store);
-  const platform = redemption?.toLowerCase();
-  const landscape = httpsUrl(item.images?.landscape);
+  const published = parseDeadline(item.publishedAt);
   return {
-    title, deadline, url, redemption, prime: true,
-    listedAt: Number.isFinite(starts) ? starts : parseDeadline(item.added_at),
-    tags: stores.has(platform) ? ["amazon", platform] : ["amazon"],
-    image: landscape ?? httpsUrl(item.images?.portrait), contain: !landscape
+    title, deadline, url, prime: true,
+    listedAt: Number.isFinite(published) ? published : starts,
+    tags: ["amazon"], image: httpsUrl(item.imageUrl), contain: true
   };
 }
 
@@ -154,7 +149,7 @@ function render() {
       image.src = offer.image;
     } else image.remove();
     card.querySelector(".store").textContent = offer.prime
-      ? `Prime required${offer.redemption ? " · Redeem via " + offer.redemption : ""}`
+      ? "Prime required"
       : offer.tags.map((name) => stores.get(name)).join(" · ");
     card.querySelector("h2").textContent = offer.title;
     const deadline = card.querySelector(".deadline");
@@ -162,7 +157,7 @@ function render() {
       const time = document.createElement("time");
       time.dateTime = new Date(offer.deadline).toISOString();
       time.textContent = dateFormat.format(offer.deadline);
-      deadline.append(offer.prime ? "Claim by " : "Ends around ", time);
+      deadline.append("Ends around ", time);
     } else deadline.textContent = "Check Luna for the claim deadline.";
     const requirements = card.querySelector(".requirements");
     if (offer.requirements) {
@@ -171,8 +166,9 @@ function render() {
     }
     const claim = card.querySelector(".claim");
     claim.href = offer.url;
-    if (offer.prime) claim.textContent = "Claim on Luna ↗";
-    claim.setAttribute("aria-label", `Claim ${offer.title} (opens in a new tab)`);
+    if (offer.prime) claim.textContent = "View offer ↗";
+    const action = offer.prime ? "View offer for" : "Claim";
+    claim.setAttribute("aria-label", `${action} ${offer.title} (opens in a new tab)`);
     fragment.append(card);
   }
   grid.replaceChildren(fragment);
@@ -185,7 +181,7 @@ async function loadFeed(source) {
     });
     if (!response.ok) throw new Error(`Feed returned HTTP ${response.status}`);
     const data = response.status === 201 || response.status === 204 ? [] : await response.json();
-    const rows = Array.isArray(data) ? data : data?.games;
+    const rows = Array.isArray(data) ? data : source.readRows?.(data);
     if (!Array.isArray(rows)) throw new Error("Unexpected giveaway feed");
     const now = Date.now();
     const offers = rows.map((row) => source.normalize(row, now)).filter(Boolean);
